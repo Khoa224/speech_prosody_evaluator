@@ -72,10 +72,13 @@ minpause = 'minimum_pause_duration'
  Read from file... 'soundin$'
 
 
+
+
+
 # use object ID
    soundname$ = selected$("Sound")
    soundid = selected("Sound")
-	      
+
    originaldur = Get total duration
    # allow non-zero starting time
    bt = Get starting time
@@ -138,7 +141,7 @@ minpause = 'minimum_pause_duration'
    # fill array with time points
    for i from 1 to numpeaks
        t'i' = Get time from index... 'i'
-   endfor 
+   endfor
 
 
    # fill array with intensity values
@@ -154,7 +157,7 @@ minpause = 'minimum_pause_duration'
    endfor
 
 
-   # fill array with valid peaks: only intensity values if preceding 
+   # fill array with valid peaks: only intensity values if preceding
    # dip in intensity is greater than mindip
    select 'intid'
    validpeakcount = 0
@@ -177,7 +180,7 @@ minpause = 'minimum_pause_duration'
 
 
    # Look for only voiced parts
-   select 'soundid' 
+   select 'soundid'
    To Pitch (ac)... 0.02 30 4 no 0.03 0.25 0.01 0.35 0.25 450
    # keep track of id of Pitch
    pitchid = selected("Pitch")
@@ -201,7 +204,7 @@ minpause = 'minimum_pause_duration'
       endif
    endfor
 
-   
+
    # calculate time correction due to shift in time for Sound object versus
    # intensity object
    timecorrection = originaldur/intdur
@@ -210,7 +213,7 @@ minpause = 'minimum_pause_duration'
    if showtext > 0
       select 'textgridid'
       Insert point tier... 1 syllables
-      
+
       for i from 1 to voicedcount
           position = voicedpeak'i' * timecorrection
           Insert point... 1 position 'i'
@@ -233,27 +236,21 @@ Save as text file: "'directory$'/'soundname$'.TextGrid"
 select Pitch 'soundname$'
 unit$ = "Hertz"
 min_Hz = Get minimum... 0 0 Hertz Parabolic
-min$ = "'min_Hz'"
 max_Hz = Get maximum... 0 0 Hertz Parabolic
-max$ = "'max_Hz'"
 mean_Hz = Get mean... 0 0 Hertz
-mean$ = "'mean_Hz'"
 stdev_Hz = Get standard deviation... 0 0 Hertz
-stdev$ = "'stdev_Hz'"
 median_Hz = Get quantile... 0 0 0.50 Hertz
-median$ = "'median_Hz'"
 quantile25_Hz = Get quantile... 0 0 0.25 Hertz
-quantile25$ = "'quantile25_Hz'"
 quantile75_Hz = Get quantile... 0 0 0.75 Hertz
-quantile75$ = "'quantile75_Hz'"
+
 # Collect and save the pitch values from the individual frames to the text file:
-quantile250 = 'quantile25$'
-quantile750 = 'quantile75$'
-meanall = 'mean$'
-q50='median$'
-std='stdev$'
-fmax='max$'
-fmin='min$'
+quantile250 = quantile25_Hz
+quantile750 = quantile75_Hz
+meanall = mean_Hz
+q50 = median_Hz
+std = stdev_Hz
+fmax = max_Hz
+fmin = min_Hz
 
 # clean up before next sound file is opened
     select 'intid'
@@ -277,7 +274,9 @@ lstd=0
 nuofwrds=0
 npause=0
 xx=0
-xxban$="0"	
+xxban$="0"
+xxx$="0"
+q=0
 vowel1=0
 counter1=0
 vsa=0
@@ -287,9 +286,19 @@ vowelinx1=0
 vowelinx2=0
 formantmean=0
 formantstd=0
+avepauseduratin=0
+avelongpause=0
+avenumberofwords=0
+articulationrate=0
+inpro=0
+f1norm=0
+mr=0
+fillerratio=0
+totsco=0
+speakingrate=0
 
 if int<2
-	warningfun$="A short talk or noisy background or unnatural-sounding speech detected. No result Try again"	
+	warningfun$="A short talk or noisy background or unnatural-sounding speech detected. No result Try again"
 	else
 		# We then calculate F1, F2 and F3
 
@@ -310,7 +319,7 @@ if int<2
 				f_one = Get mean... 1 vowel_onset vowel_offset Hertz
 				f_two = Get mean... 2 vowel_onset vowel_offset Hertz
 				f_three = Get mean... 3 vowel_onset vowel_offset Hertz
-				
+
 				ff = 'f_two'/'f_one'
 				lnf1 = 'f_one'
 				lnf2f1 = ('f_two'/'f_one')
@@ -321,75 +330,88 @@ if int<2
 					vsa=vsa+1
 						elsif space>=3 and space<=12
 							vsa=vsa+1
-					else vsa=vsa+0 
+				else
+					vsa=vsa+0
 				endif
-				
+
 				f1uplim =(lnf2f1-13.17)/-0.012
 				f1lowlim =(lnf2f1-8.18)/-0.0148
-			
+
 			if 1/ff<=0.176 and 1/ff>= 0.0744
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.227 and 1/ff>= 0.127
-							vowel1=vowel1+1 
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.245 and 1/ff>=0.145
-							vowel1=vowel1+1 	
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.361 and 1/ff>= 0.261
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.605 and 1/ff>= 0.505
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.760 and 1/ff>= 0.660
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.733 and 1/ff>= 0.632
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.489 and 1/ff>= 0.388
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.414 and 1/ff>= 0.313
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.312 and 1/ff>= 0.211
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						if 1/ff<=0.569 and 1/ff>= 0.469
-							vowel1=vowel1+1
-								else vowel1=vowel1+0
-						endif
-						counter1=counter1+1
-				
-				if lnf1>='f1lowlim' and lnf1<='f1uplim' 
-					inside = 'inside'+1
-					else
-					   outside = 'outside'+1
-				endif
-				
-				vectorf# [k] = ff
-				
-					fff = 'fff'+'f1uplim'
-					eee = 'eee'+'f1lowlim'
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.227 and 1/ff>= 0.127
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.245 and 1/ff>=0.145
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.361 and 1/ff>= 0.261
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.605 and 1/ff>= 0.505
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.760 and 1/ff>= 0.660
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.733 and 1/ff>= 0.632
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.489 and 1/ff>= 0.388
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.414 and 1/ff>= 0.313
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.312 and 1/ff>= 0.211
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+			if 1/ff<=0.569 and 1/ff>= 0.469
+				vowel1=vowel1+1
+			else
+				vowel1=vowel1+0
+			endif
+
+			counter1=counter1+1
+
+		if lnf1>='f1lowlim' and lnf1<='f1uplim'
+			inside = 'inside'+1
+			else
+			   outside = 'outside'+1
+		endif
+
+		vectorf# [k] = ff
+
+		fff = 'fff'+'f1uplim'
+		eee = 'eee'+'f1lowlim'
 			ffff = 'fff'/'int'
 			eeee = 'eee'/'int'
 			pron =('inside'*100)/('inside'+'outside')
 			prom =('outside'*100)/('inside'+'outside')
 			prob1 = invBinomialP ('pron'/100, 'inside', 'inside'+'outside')
 			prob = 'prob1:2'
-					
+
 				endif
 			endfor
 
@@ -419,6 +441,9 @@ if int<2
 		   nuofwrdsinchunk = (('voicedcount'/1.74)/'speakingtot')* 'speakingtot'/'npauses'
 		   nuofwrdsinchunkrp = ((('voicedcount'/1.74)/'speakingtot')* 'speakingtot'/'npauses')*100/9
 		   avepauseduratin = ('originaldur'-'speakingtot')/('npauses'-1)
+		   if 'npauses' <= 1
+		       avepauseduratin = 0
+		   endif
 		   avepauseduratinrp = (('originaldur'-'speakingtot')/('npauses'-1))*100/0.75
 		   balance = ('voicedcount'/'originaldur')/('voicedcount'/'speakingtot')
 		   balancerp = (('voicedcount'/'originaldur')/('voicedcount'/'speakingtot'))*100/0.85
@@ -429,7 +454,7 @@ if int<2
 
 
 		# Read the saved pitch points as a Matrix object:
-		if meanall<150 
+		if meanall<150
 				q25='quantile250'/100
 				q75='quantile750'/140
 				mr= 'meanall'/119
@@ -438,25 +463,25 @@ if int<2
 				q75='quantile750'/237
 				mr= 'meanall'/210
 		endif
-	
-	if nuofwrds<10 
+
+	if nuofwrds<2
 				warningfun1$="Not enough words detected. Please speak longer."
 			else
 		#WARNING
-			if originaldur>=60 and speakingtot>=polish and f1norm<=395 and eeee<=395 
+			if originaldur>=60 and speakingtot>=polish and f1norm<=395 and eeee<=395
 				warning0$ = "NO WARNING"
 				else
 				warning0$ = "WARNING"
-			 endif  
-			if originaldur<60 
-				warning1$ = "your speech lasts less than 60 seconds; it might affect the accuracy of your speech assessment" 
-					else 
-					warning1$ = " " 
+			 endif
+			if originaldur<60
+				warning1$ = "your speech lasts less than 60 seconds; it might affect the accuracy of your speech assessment"
+					else
+					warning1$ = " "
 			endif
-			if speakingtot<polish 
-				warning2$ = "Your speech is limited in content with long pause; it might affect the accuracy of your speech assessment" 
-					else 
-					warning2$ = " "	
+			if speakingtot<polish
+				warning2$ = "Your speech is limited in content with long pause; it might affect the accuracy of your speech assessment"
+					else
+					warning2$ = " "
 			endif
 			if f1norm>395 or eeee>395
 				warning3$ = "There could be something wrong with your audio system OR your recorded voice is not clear OR your pronunciation level is limited"
@@ -479,19 +504,19 @@ if int<2
 				ins=4
 			else
 				ins=5
-		endif  
-		   
-		#SCORING 
-		if 	ins=4 
-				 z=1.16 
-					   elsif ins<=6 and ins>4 
+		endif
+
+		#SCORING
+		if 	ins=4
+				 z=1.16
+					   elsif ins<=6 and ins>4
 							 z=2
-								   elsif ins<9 and ins>6 
+								   elsif ins<9 and ins>6
 										z=3
-							 elsif ins>=9 
+							 elsif ins>=9
 								z=4
-								else 
-								 z=1                      
+								else
+								 z=1
 			endif
 
 			if nuofwrdsinchunk>=6.24 and avepauseduratin<=1.0
@@ -509,49 +534,49 @@ if int<2
 															else
 																l=1
 				endif
-			if balance>=0.69 and avenumberofwords>=2.60 
+			if balance>=0.69 and avenumberofwords>=2.60
 				o=4
-					 elsif balance>=0.60 and avenumberofwords>=2.43  
-					   o=3.5 
-					elsif balance>=0.5 and avenumberofwords>=2.25 
-						o=3 
-							elsif balance>=0.5 and avenumberofwords>=2.07 
-								o=2 
-								elsif balance>=0.5 and avenumberofwords>=1.95 
-									o=1.16 
-										else 
+					 elsif balance>=0.60 and avenumberofwords>=2.43
+					   o=3.5
+					elsif balance>=0.5 and avenumberofwords>=2.25
+						o=3
+							elsif balance>=0.5 and avenumberofwords>=2.07
+								o=2
+								elsif balance>=0.5 and avenumberofwords>=1.95
+									o=1.16
+										else
 											o=1
 				endif
-			if speakingrate<=4.26 and speakingrate>=3.16 
-				   q=4    
-					 elsif speakingrate<=3.16 and speakingrate>=2.54 
+			if speakingrate<=4.26 and speakingrate>=3.16
+				   q=4
+					 elsif speakingrate<=3.16 and speakingrate>=2.54
 					   q=3.5
-				elsif speakingrate<=2.54 and speakingrate>=1.91 
+				elsif speakingrate<=2.54 and speakingrate>=1.91
 					q=3
-						 elsif speakingrate<=1.91 and speakingrate>=1.28  
-							 q=2    
-							   elsif speakingrate<=1.28 and speakingrate>=1.0 
-								 q=1.16         
-								   else 
-									 q=1        
+						 elsif speakingrate<=1.91 and speakingrate>=1.28
+							 q=2
+							   elsif speakingrate<=1.28 and speakingrate>=1.0
+								 q=1.16
+								   else
+									 q=1
 				endif
-			if balance>=0.69 and articulationrate>=4.54 
+			if balance>=0.69 and articulationrate>=4.54
 				   w=4
-					 elsif balance>=0.60 and articulationrate>=4.22 
+					 elsif balance>=0.60 and articulationrate>=4.22
 					   w=3.5
 				elsif balance>=0.50 and articulationrate>=3.91
 					w=3
-						 elsif balance>=0.5 and articulationrate>=3.59  
+						 elsif balance>=0.5 and articulationrate>=3.59
 							 w=2
-							   elsif balance>=0.5 and articulationrate>=3.10 
+							   elsif balance>=0.5 and articulationrate>=3.10
 								  w=1.16
-									 else 
-										w=1 
-			endif       
+									 else
+										w=1
+			endif
 			if inpro>=119 and ('f1norm'*1.1)>=f1lowlim
 				r = 4
 					elsif inpro>=119 and ('f1norm'*1.1)<f1lowlim
-						r = 3.8	
+						r = 3.8
 							elsif inpro<119 and inpro>=100 and ('f1norm'*1.1)>=f1lowlim
 								r = 3.6
 									elsif inpro<119 and inpro>=100 and ('f1norm'*1.1)<f1lowlim
@@ -566,15 +591,15 @@ if int<2
 									r = 2
 							elsif inpro<70 and inpro>=60 and ('f1norm'*1.1)<f1lowlim
 								r = 1.1
-						else 
-							r = 0.3 				
-										
-			endif 
+						else
+							r = 0.3
+
+			endif
 
 		if articulationrate>=4.80 and balance>=0.8
 				qr = 4
 					elsif articulationrate>=4.80 and balance<0.8
-						qr = 3.8	
+						qr = 3.8
 							elsif articulationrate<4.80 and articulationrate>=4.65 and balance>=0.8
 								qr = 3.6
 									elsif articulationrate<4.80 and articulationrate>=4.65 and balance<0.8
@@ -589,38 +614,38 @@ if int<2
 									qr = 2
 							elsif articulationrate<4.40 and articulationrate>=4.30 and balance<0.8
 								qr = 1.5
-						else 
-							qr = 1 				
-		endif	
-			
+						else
+							qr = 1
+		endif
+
 
 		# summarize SCORE in Info window
 		   totalscore =(l*2+z*4+o*3+qr*3+w*4+r*4)/20
 
 		totalscale= 'totalscore'*25
 
-		if totalscore>=3.6  
+		if totalscore>=3.6
 			  a=4
-			   elsif totalscore>=0.6 and totalscore<2   
+			   elsif totalscore>=0.6 and totalscore<2
 				 a=1
 			   elsif totalscore>=2 and totalscore<3
 					a=2
 					  elsif totalscore>=3 and totalscore<3.6
 						a=3
 						   else
-							 a=0.5   
+							 a=0.5
 		 endif
 
-		if totalscale>=90  
+		if totalscale>=90
 			  s=4
-			   elsif totalscale>=15 and totalscale<50   
+			   elsif totalscale>=15 and totalscale<50
 				 s=1
 			   elsif totalscale>=50 and totalscale<75
 					s=2
 					  elsif totalscale>=75 and totalscale<90
 						s=3
 						   else
-							 s=0.5   
+							 s=0.5
 		endif
 
 		#vvv=a+('totalscale'/100)
@@ -628,54 +653,54 @@ if int<2
 
 		if vvv>=4
 			 u=4*(1-(randomInteger(1,16)/100))
-			else 
-			   u=vvv-(randomInteger(1,16)/100) 
+			else
+			   u=vvv-(randomInteger(1,16)/100)
 		endif
 
 		if totalscore>=4
-			xx=30 
-			elsif totalscore>=3.80 and totalscore<4 
-			xx=29 
-			elsif totalscore>=3.60 and totalscore<3.80 
-			xx=28 
-			elsif totalscore>=3.5 and totalscore<3.6 
-			xx=27 
-			elsif totalscore>=3.3 and totalscore<3.5 
-			xx=26 
-			elsif totalscore>=3.15 and totalscore<3.3 
-			xx=25 
-			elsif totalscore>=3.08 and totalscore<3.15 
+			xx=30
+			elsif totalscore>=3.80 and totalscore<4
+			xx=29
+			elsif totalscore>=3.60 and totalscore<3.80
+			xx=28
+			elsif totalscore>=3.5 and totalscore<3.6
+			xx=27
+			elsif totalscore>=3.3 and totalscore<3.5
+			xx=26
+			elsif totalscore>=3.15 and totalscore<3.3
+			xx=25
+			elsif totalscore>=3.08 and totalscore<3.15
 			xx=24
-			elsif totalscore>=3 and totalscore<3.08 
+			elsif totalscore>=3 and totalscore<3.08
 			xx=23
-			elsif totalscore>=2.83 and totalscore<3 
-			xx=22 
-			elsif totalscore>=2.60 and totalscore<2.83 
-			xx=21 
-			elsif totalscore>=2.5 and totalscore<2.60 
-			xx=20 
-			elsif totalscore>=2.30 and totalscore<2.50 
-			xx=19 
-			elsif totalscore>=2.23 and totalscore<2.30 
+			elsif totalscore>=2.83 and totalscore<3
+			xx=22
+			elsif totalscore>=2.60 and totalscore<2.83
+			xx=21
+			elsif totalscore>=2.5 and totalscore<2.60
+			xx=20
+			elsif totalscore>=2.30 and totalscore<2.50
+			xx=19
+			elsif totalscore>=2.23 and totalscore<2.30
 			xx=18
-			elsif totalscore>=2.15 and totalscore<2.23 
+			elsif totalscore>=2.15 and totalscore<2.23
 			xx=17
-			elsif totalscore>=2 and totalscore<2.15 
-			xx=16 
-			elsif totalscore>=1.93 and totalscore<2 
+			elsif totalscore>=2 and totalscore<2.15
+			xx=16
+			elsif totalscore>=1.93 and totalscore<2
 			xx=15
-			elsif totalscore>=1.83 and totalscore<1.93 
+			elsif totalscore>=1.83 and totalscore<1.93
 			xx=14
-			elsif totalscore>=1.74 and totalscore<1.83 
+			elsif totalscore>=1.74 and totalscore<1.83
 			xx=13
-			elsif totalscore>=1.66 and totalscore<1.74 
+			elsif totalscore>=1.66 and totalscore<1.74
 			xx=12
-			elsif totalscore>=1.50 and totalscore<1.66 
-			xx=11 
-			elsif totalscore>=1.33 and totalscore<1.50 
-			xx=10 
-			else 
-			xx=9 
+			elsif totalscore>=1.50 and totalscore<1.66
+			xx=11
+			elsif totalscore>=1.33 and totalscore<1.50
+			xx=10
+			else
+			xx=9
 		endif
 
 		overscore = xx*4/30
@@ -703,26 +728,26 @@ if int<2
 		if totalscore>=4
 			  totsco=3.9
 			   else
-				 totsco=totalscore  
+				 totsco=totalscore
 		 endif
 
 		rrr = rr*qaz
 		lulu = lu*qaz
 		tdtd = td*qaz
-		totscoo = totsco*qaz 
-					   
+		totscoo = totsco*qaz
+
 		whx=rrr*cos(1.309)
 		why=rrr*sin(1.309)
 		who=4*qaz
-				
+
 		lstd=(10*l)/4
 		ostd=(10*o)/4
-		wstd=(10*w)/4				
+		wstd=(10*w)/4
 		rstd=(10*r)/4
 		zstd=(10*z)/4
 		qstd=(10*qr)/4
-		
-		if q=4  
+
+		if q=4
 					xxx$="c"
 				endif
 					if q=3.5
@@ -737,18 +762,21 @@ if int<2
 					if q=1.16
 						xxx$="a1"
 					endif
-				if q=1 
+				if q=1
 					xxx$="a"
 				endif
-				
+
 				fillerratio='voicedcount'/'npause'
-				
+			if 'npause' = 0
+			    fillerratio = 0
+			endif
+
 		# Long pause analysis variables
 			silencedb = 'silence_threshold'
 			mindip = 'minimum_dip_between_peaks'
 			showtext = 'keep_Soundfiles_and_Textgrids'
 			minpause = 0.8
- 
+
 			Read from file... 'soundin$'
 			soundname$ = selected$("Sound")
 			soundid = selected("Sound")
@@ -783,7 +811,7 @@ if int<2
 				endsound = Get value... 'ipause' 2
 				speakingdur = 'endsound' - 'beginsound'
 				speakingtot = 'speakingdur' + 'speakingtot'
-		endfor	  
+		endfor
 
 		select 'intid'
 		Down to Matrix
@@ -797,7 +825,7 @@ if int<2
 		numpeaks = Get number of points
 		for i from 1 to numpeaks
 				t'i' = Get time from index... 'i'
-		endfor 
+		endfor
 		select 'sndintid'
 		peakcount = 0
 		for i from 1 to numpeaks
@@ -826,7 +854,7 @@ if int<2
 				currenttime = timepeaks'following'
 				currentint = Get value at time... timepeaks'following' Cubic
 		endfor
-		select 'soundid' 
+		select 'soundid'
 		To Pitch (ac)... 0.02 30 4 no 0.03 0.25 0.01 0.35 0.25 450
 		pitchid = selected("Pitch")
 		voicedcount = 0
@@ -855,16 +883,16 @@ if int<2
 		endif
 		Save as text file: "'directory$'/'soundname$'2.TextGrid"
 
-		npausez= 'npausesz'		
-				
-		avelongpause='originaldur'/'npausez'	
-				
-		Erase all
-		appendInfoLine:'avepauseduratin',tab$,'avelongpause',tab$,'speakingtot:2',tab$,'avenumberofwords',tab$,'articulationrate',tab$,'inpro',tab$,'f1norm',tab$,'mr',tab$,'q25',tab$,'q50',tab$,'q75', tab$, 'std',tab$,'fmax',tab$,'fmin',tab$,'vowelinx1',tab$,'vowelinx2',tab$,'formantmean',tab$,'formantstd',tab$,'nuofwrds:0',tab$,'npause',tab$,'ins',tab$,'fillerratio',tab$,'xx',tab$,xxx$,tab$,'totsco',tab$,xxban$,tab$,'speakingrate'
-	endif	
-	if nuofwrds<10
-		appendInfoLine:'avepauseduratin',tab$,'avelongpause',tab$,'speakingtot:2',tab$,'avenumberofwords',tab$,'articulationrate',tab$,'inpro',tab$,'f1norm',tab$,'mr',tab$,'q25',tab$,'q50',tab$,'q75', tab$, 'std',tab$,'fmax',tab$,'fmin',tab$,'vowelinx1',tab$,'vowelinx2',tab$,'formantmean',tab$,'formantstd',tab$,'nuofwrds:0',tab$,'npause',tab$,'ins',tab$,'fillerratio',tab$,'xx',tab$,xxx$,tab$,'totsco',tab$,xxban$,tab$,'speakingrate'
-	endif
+		npausez= 'npausesz'
+
+	avelongpause='originaldur'/'npausez'
+
+	Erase all
+	appendInfoLine: avepauseduratin,tab$,avelongpause,tab$,'speakingtot:2',tab$,avenumberofwords,tab$,articulationrate,tab$,inpro,tab$,f1norm,tab$,mr,tab$,q25,tab$,q50,tab$,q75,tab$,std,tab$,fmax,tab$,fmin,tab$,vowelinx1,tab$,vowelinx2,tab$,formantmean,tab$,formantstd,tab$,'nuofwrds:0',tab$,npause,tab$,ins,tab$,fillerratio,tab$,xx,tab$,xxx$,tab$,totsco,tab$,xxban$,tab$,speakingrate
+endif
+if nuofwrds<2
+	appendInfoLine: avepauseduratin,tab$,avelongpause,tab$,'speakingtot:2',tab$,avenumberofwords,tab$,articulationrate,tab$,inpro,tab$,f1norm,tab$,mr,tab$,q25,tab$,q50,tab$,q75,tab$,std,tab$,fmax,tab$,fmin,tab$,vowelinx1,tab$,vowelinx2,tab$,formantmean,tab$,formantstd,tab$,'nuofwrds:0',tab$,npause,tab$,ins,tab$,fillerratio,tab$,xx,tab$,xxx$,tab$,totsco,tab$,xxban$,tab$,speakingrate
+endif
 endif
 if int<2
 	appendInfoLine: 0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0,tab$,0, tab$,0

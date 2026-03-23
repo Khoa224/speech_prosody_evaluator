@@ -321,7 +321,7 @@ if int<2
 					vsa=vsa+1
 						elsif space>=3 and space<=12
 							vsa=vsa+1
-					else vsa=vsa+0 
+					else vsa=vsa+0
 				endif
 				
 				f1uplim =(lnf2f1-13.17)/-0.012
@@ -329,58 +329,69 @@ if int<2
 			
 			if 1/ff<=0.176 and 1/ff>= 0.0744
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.227 and 1/ff>= 0.127
-							vowel1=vowel1+1 
-								else vowel1=vowel1+0
+							vowel1=vowel1+1
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.245 and 1/ff>=0.145
-							vowel1=vowel1+1 	
-								else vowel1=vowel1+0
+							vowel1=vowel1+1
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.361 and 1/ff>= 0.261
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.605 and 1/ff>= 0.505
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.760 and 1/ff>= 0.660
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.733 and 1/ff>= 0.632
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.489 and 1/ff>= 0.388
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.414 and 1/ff>= 0.313
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.312 and 1/ff>= 0.211
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						if 1/ff<=0.569 and 1/ff>= 0.469
 							vowel1=vowel1+1
-								else vowel1=vowel1+0
+								else
+									vowel1=vowel1+0
 						endif
 						counter1=counter1+1
-				
-				if lnf1>='f1lowlim' and lnf1<='f1uplim' 
+
+				if lnf1>='f1lowlim' and lnf1<='f1uplim'
 					inside = 'inside'+1
 					else
 					   outside = 'outside'+1
 				endif
-				
+
 				vectorf# [k] = ff
-				
+
 					fff = 'fff'+'f1uplim'
 					eee = 'eee'+'f1lowlim'
 			ffff = 'fff'/'int'
@@ -389,7 +400,7 @@ if int<2
 			prom =('outside'*100)/('inside'+'outside')
 			prob1 = invBinomialP ('pron'/100, 'inside', 'inside'+'outside')
 			prob = 'prob1:2'
-					
+
 				endif
 			endfor
 
@@ -860,10 +871,10 @@ if int<2
 		avelongpause='originaldur'/'npausez'	
 				
 		Erase all
-		appendInfoLine:'avepauseduratin',tab$,'avelongpause',tab$,'speakingtot:2',tab$,'avenumberofwords',tab$,'articulationrate',tab$,'inpro',tab$,'f1norm',tab$,'mr',tab$,'q25',tab$,'q50',tab$,'q75', tab$, 'std',tab$,'fmax',tab$,'fmin',tab$,'vowelinx1',tab$,'vowelinx2',tab$,'formantmean',tab$,'formantstd',tab$,'nuofwrds:0',tab$,'npause',tab$,'ins',tab$,'fillerratio',tab$,'xx',tab$,xxx$,tab$,'totsco',tab$,xxban$,tab$,'speakingrate'
-	endif	
+		appendInfoLine: avepauseduratin,tab$,avelongpause,tab$,'speakingtot:2',tab$,avenumberofwords,tab$,articulationrate,tab$,inpro,tab$,f1norm,tab$,mr,tab$,q25,tab$,q50,tab$,q75,tab$,std,tab$,fmax,tab$,fmin,tab$,vowelinx1,tab$,vowelinx2,tab$,formantmean,tab$,formantstd,tab$,'nuofwrds:0',tab$,npause,tab$,ins,tab$,fillerratio,tab$,xx,tab$,q,tab$,totsco,tab$,xx,tab$,speakingrate
+	endif
 	if nuofwrds<10
-		appendInfoLine:'avepauseduratin',tab$,'avelongpause',tab$,'speakingtot:2',tab$,'avenumberofwords',tab$,'articulationrate',tab$,'inpro',tab$,'f1norm',tab$,'mr',tab$,'q25',tab$,'q50',tab$,'q75', tab$, 'std',tab$,'fmax',tab$,'fmin',tab$,'vowelinx1',tab$,'vowelinx2',tab$,'formantmean',tab$,'formantstd',tab$,'nuofwrds:0',tab$,'npause',tab$,'ins',tab$,'fillerratio',tab$,'xx',tab$,xxx$,tab$,'totsco',tab$,xxban$,tab$,'speakingrate'
+		appendInfoLine: avepauseduratin,tab$,avelongpause,tab$,'speakingtot:2',tab$,avenumberofwords,tab$,articulationrate,tab$,inpro,tab$,f1norm,tab$,mr,tab$,q25,tab$,q50,tab$,q75,tab$,std,tab$,fmax,tab$,fmin,tab$,vowelinx1,tab$,vowelinx2,tab$,formantmean,tab$,formantstd,tab$,'nuofwrds:0',tab$,npause,tab$,ins,tab$,fillerratio,tab$,xx,tab$,q,tab$,totsco,tab$,xx,tab$,speakingrate
 	endif
 endif
 if int<2

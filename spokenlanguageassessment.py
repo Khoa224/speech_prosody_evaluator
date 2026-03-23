@@ -16,23 +16,29 @@ import time
 import os
 from subprocess import check_output
 from sklearn import preprocessing
-import queue
-import sounddevice as sd
-import soundfile as sf
-import _thread  
 import pickle
 from scipy.stats import binom
 from scipy.stats import ks_2samp
 from scipy.stats import ttest_ind
 from pandas import read_csv
 
-pathy = input("Enter the path to the Auto-Speech_Rater directory: ")
-name = input("what is your name?    ")
-t0 = int(input("Your desired Recording time in seconds:    "))
-levvel=int(input("Pick degree of difficulties between 0 to 100:    "))
+pathy = r"D:\work\IDE\PyCharm\test_myprosody\Speechat"
+
+# Configure these paths before running
+audio_file_path = r"D:\work\IDE\PyCharm\test_myprosody\Speechat\dataset\audioFiles\VCTK\p225_001.wav"  # Change this to your audio file path
+levvel = 50  # Difficulty level (0-100)
+
+# Validate the file path
+if not os.path.exists(audio_file_path):
+    print(f"Error: File not found at {audio_file_path}")
+    sys.exit(1)
+
+if not audio_file_path.lower().endswith('.wav'):
+    print("Error: File must be a .wav file")
+    sys.exit(1)
 
 pa00=pathy+"/"+"dataset"+"/"+"audioFiles"+"/"
-pa0=pathy+"/"+"dataset"+"/"+"audioFiles"+"/"+name+".wav"
+pa0=audio_file_path  # Use the provided audio file path directly
 pa1=pathy+"/"+"dataset"+"/"+"datanewchi22.csv"
 pa2=pathy+"/"+"dataset"+"/"+"stats.csv"
 pa3=pathy+"/"+"dataset"+"/"+"datacorrP.csv"
@@ -45,60 +51,11 @@ pa9=pathy+"/"+"dataset"+"/"+"essen"+"/"+"myspsolution.praat"
 
 rere=pa0
 
-RECORD_TIME = t0
-
-def countdown(p,q,w):
-    i=p
-    j=q
-    z=w
-    k=0
-    while True:
-        if(j==-1):
-            j=59
-            i -=1
-        if(j > 9):  
-            print(str(k)+str(i)+ " : " +str(j), "\t", end="\r")
-        else:
-            print(str(k)+str(i)+" : " + str(k)+str(j), "\t", end="\r")
-        time.sleep(1)
-        j -= 1
-        if(i==0 and j==-1):
-            break
-    if(i==0 and j==-1):
-        if z==0:
-            huf="Go ahead!"
-            print(huf)
-        if z==1:
-            huf="Time up!"
-        # time.sleep(1)
-
 print("===========================================")
-print("HOLD ON!! get ready, 5 seconds to go!")
+print("Processing audio file:", audio_file_path)
 print("===========================================")
-countdown(0,5,0) #countdown(min,sec)	
 
 
-q = queue.Queue()
-rec_start = int(time.time())
-
-dev_info = sd.query_devices(2,'input')
-#dev_info = default.device()
-# samplerate = int(dev_info['default_samplerate'])
-samplerate = 48000
-
-def data_callback(input_data, frames, time, status):
-    if status:
-        print(status, file=sys.stderr)
-    q.put(input_data.copy())
-
-with sf.SoundFile(rere, mode='x', samplerate=samplerate, channels=2) as file:
-    with sd.InputStream(samplerate=samplerate, device=2, channels=2, callback=data_callback,blocksize=20500):
-        rec_time = int(time.time()) - rec_start
-        _thread.start_new_thread(countdown,(0,t0,1))
-        while rec_time <= RECORD_TIME:
-            file.write(q.get())
-            rec_time = int(time.time()) - rec_start
-                            
 result_array = np.empty((0, 100))
 path = pa0
 files = glob.glob(path)
@@ -217,7 +174,6 @@ try:
 						 names = ['avepauseduratin','avelongpause','speakingtot','avenumberofwords','articulationrate','inpro','f1norm','mr','q25',
 								  'q50','q75','std','fmax','fmin','vowelinx1','vowelinx2','formantmean','formantstd','nuofwrds','npause','ins',
 								  'fillerratio','xx','xxx','totsco','xxban','speakingrate'],na_values='?')
-
 	scoreMLdataset=df.drop(['xxx','xxban'], axis=1)
 	scoreMLdataset.to_csv(pa7, header=False,index = False)
 	newMLdataset=df.drop(['avenumberofwords','f1norm','inpro','q25','q75','vowelinx1','nuofwrds','npause','xx','totsco','xxban','speakingrate','fillerratio'], axis=1)
@@ -228,10 +184,14 @@ try:
 	df1 = pd.read_csv(pa5,
 							names = namess)
 	df33=df1.drop(['xxx'], axis=1)
-	array = df33.values
-	array=np.log(array)
+	array = df33.values.astype(float)
+	# Guard against zero / negative Praat outputs before log to avoid -inf / float32 overflow
+	# avepauseduratin=0 is possible (no pauses), but log(0)=-inf. 
+	# 1e-9 -> -20.7 (huge outlier), 1e-3 -> -6.9 (reasonable min value).
+	array = np.where(array <= 0, 1e-3, array)
+	array = np.log(array)
+	array = np.nan_to_num(array, nan=0.0, posinf=1e3, neginf=-1e3)
 	x = array[:,0:13]
-
 	print(" ")
 	print(" ")
 	print("===========================================")
@@ -241,9 +201,9 @@ try:
 	bi=myspp(p,c,a)
 	if bi<levvel:
 		mysppron(p,c,a)
-		input("Try again, unnatural-sounding speech detected. No further result. Press any key to exit.")
-		exit()
-	
+		print("Try again, unnatural-sounding speech detected. No further result.")
+		sys.exit(1)
+
 	mysppron(p,c,a)
 	myspgend(p,c,a)
 	
@@ -254,64 +214,120 @@ try:
 	print("a: just started, a1: beginner, a2: elementary, b1: intermediate, b2: upper intermediate, c: master") 
 	print("====================================================================================================")
 
-	filename=pathy+"/"+"dataset"+"/"+"essen"+"/"+"CART_model.sav"
+	# Define models to test with their names and accuracies (from training with normalization)
+	models_to_test = [
+		("CART (Decision Tree)", "CART_model.sav", "74.88%"),
+		("KNN (K-Nearest Neighbors)", "KNN_model.sav", "64.24%"),
+		("LDA (Linear Discriminant Analysis)", "LDA_model.sav", "63.00%"),
+		("LR (Logistic Regression)", "LR_model.sav", "66.58%"),
+		("NB (Naive Bayes)", "NB_model.sav", "55.67%"),
+		("SVM (Support Vector Machine)", "SVN_model.sav", "69.89%")
+	]
 
-	model = pickle.load(open(filename, 'rb'))
-	predictions = model.predict(x)
-	print("58% accuracy    ",predictions)
+	print("\n" + "=" * 80)
+	print("MODEL PREDICTIONS AND PROBABILITY DISTRIBUTIONS")
+	print("=" * 80)
 
-	#filename=pathy+"/"+"essen"+"/"+"ETC_model.sav"
+	all_predictions = []
+	all_probabilities = []
+	# Equal weights for all models (1.0 each)
+	model_weights = {
+		"CART (Decision Tree)": 1.0,
+		"KNN (K-Nearest Neighbors)": 1.0,
+		"LDA (Linear Discriminant Analysis)": 1.0,
+		"LR (Logistic Regression)": 1.0,
+		"NB (Naive Bayes)": 1.0,
+		"SVM (Support Vector Machine)": 1.0
+	}
 
-	#model = pickle.load(open(filename, 'rb'))
-	#predictions = model.predict(x)
-	#print("70% accuracy    ",predictions)
+	for model_name, model_file, accuracy in models_to_test:
+		filename = pathy + "/" + "dataset" + "/" + "essen" + "/" + model_file
+		try:
+			model = pickle.load(open(filename, 'rb'))
 
-	filename=pathy+"/"+"dataset"+"/"+"essen"+"/"+"KNN_model.sav"
+			# Get prediction
+			predictions = model.predict(x)
+			all_predictions.append((model_name, predictions[0], model_weights[model_name]))
 
-	model = pickle.load(open(filename, 'rb'))
-	predictions = model.predict(x)
-	print("65% accuracy    ",predictions)
+			print(f"\n{model_name}")
+			print(f"  Accuracy: {accuracy}")
+			print(f"  Prediction: {predictions[0]}")
 
-	filename=pathy+"/"+"dataset"+"/"+"essen"+"/"+"LDA_model.sav"
+			# Check if model has predict_proba method for probability distribution
+			if hasattr(model, 'predict_proba'):
+				probabilities = model.predict_proba(x)
+				classes = model.classes_ if hasattr(model, 'classes_') else None
 
-	model = pickle.load(open(filename, 'rb'))
-	predictions = model.predict(x)
-	print("70% accuracy    ",predictions)
+				if classes is not None and len(classes) > 0:
+					print(f"  Probability distribution:")
+					for cls, prob in zip(classes, probabilities[0]):
+						print(f"    {cls}: {prob:.4f} ({prob*100:.2f}%)")
+					all_probabilities.append((model_name, dict(zip(classes, probabilities[0])), model_weights[model_name]))
+				else:
+					print(f"  Probability distribution: {probabilities[0]}")
+			else:
+				print(f"  (Probability distribution not available for this model type)")
 
-	filename=pathy+"/"+"dataset"+"/"+"essen"+"/"+"LR_model.sav"
+		except FileNotFoundError:
+			print(f"\n{model_name}")
+			print(f"  ERROR: Model file not found - {model_file}")
+		except Exception as e:
+			print(f"\n{model_name}")
+			print(f"  ERROR: {type(e).__name__} - {str(e)}")
 
-	model = pickle.load(open(filename, 'rb'))
-	predictions = model.predict(x)
-	print("67% accuracy    ",predictions)
+	print("\n" + "=" * 80)
 
-	filename=pathy+"/"+"dataset"+"/"+"essen"+"/"+"NB_model.sav"
+	# Ensemble Prediction - Equal Weight Voting (Majority Vote)
+	if len(all_predictions) > 0:
+		print("\n" + "=" * 80)
+		print("ENSEMBLE PREDICTION (Equal Weight - Majority Vote)")
+		print("=" * 80)
 
-	model = pickle.load(open(filename, 'rb'))
-	predictions = model.predict(x)
-	print("64% accuracy    ",predictions)
+		# Count votes (equal weight)
+		from collections import defaultdict
+		votes = defaultdict(float)
+		for model_name, prediction, weight in all_predictions:
+			votes[prediction] += weight
 
-	#filename=pathy+"/"+"essen"+"/"+"PCA_model.sav"
+		# Get ensemble prediction
+		ensemble_prediction = max(votes.items(), key=lambda x: x[1])[0]
+		total_weight = sum(votes.values())
 
-	#model = pickle.load(open(filename, 'rb'))
-	#predictions = model.predict(x)
-	#print("70% accuracy    ",predictions)
+		print("\nVotes by class (each model = 1 vote):")
+		for cls in sorted(votes.keys()):
+			percentage = (votes[cls] / total_weight) * 100
+			print(f"  {cls}: {int(votes[cls])} votes ({percentage:.1f}%)")
 
-	#filename=pathy+"/"+"essen"+"/"+"RFE_model.sav"
+		print(f"\n>>> FINAL ENSEMBLE PREDICTION: {ensemble_prediction}")
+		print(f"    Confidence: {(votes[ensemble_prediction]/total_weight)*100:.1f}%")
 
-	#model = pickle.load(open(filename, 'rb'))
-	#predictions = model.predict(x)
-	#print("70% accuracy    ",predictions)
+		# Average probabilities from models that provide them
+		if len(all_probabilities) > 0:
+			avg_probs = defaultdict(float)
+			total_prob_weight = 0
 
-	filename=pathy+"/"+"dataset"+"/"+"essen"+"/"+"SVN_model.sav"
+			for model_name, probs, weight in all_probabilities:
+				total_prob_weight += weight
+				for cls, prob in probs.items():
+					avg_probs[cls] += prob * weight
 
-	model = pickle.load(open(filename, 'rb'))
-	predictions = model.predict(x)
-	print("63% accuracy    ",predictions)
+			print("\n   Average probability distribution (equal weight):")
+			for cls in sorted(avg_probs.keys()):
+				avg_prob = avg_probs[cls] / total_prob_weight
+				print(f"     {cls}: {avg_prob:.4f} ({avg_prob*100:.2f}%)")
 
-except:
+		print("=" * 80)
+
+
+except Exception as e:
 	print(" ")
 	print(" ")
 	print("===========================================")
-	print("Try again, noisy background or unnatural-sounding speech detected. No result.")
+	print("An error occurred during processing:")
+	print(f"Error type: {type(e).__name__}")
+	print(f"Error message: {str(e)}")
+	print("===========================================")
+	import traceback
+	traceback.print_exc()
 print("===========================================")
-input("RECORDING PROCESS IS DONE, press any key to terminate the programe")
+print("PROCESSING COMPLETE")
